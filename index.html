@@ -1,0 +1,329 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Plant Footing Designer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: drawing-sheet tool. Left = design inputs (title-block style), right = calc sheet with drawing, steps, BOQ; theory + interview prep below. */
+:root{
+  --paper:#f3f5f4; --sheet:#ffffff; --ink:#172029; --muted:#56636e; --line:#d3d9d7;
+  --accent:#a8480c; --accent-soft:#f6e6da; --concrete:#cfd4d1; --steel:#a8480c;
+  --pass:#22704a; --pass-bg:#e1f1e8; --fail:#b42318; --fail-bg:#fbe5e2;
+  --f-display:"Barlow Condensed","Arial Narrow",Arial,sans-serif;
+  --f-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --paper:#12171c; --sheet:#1a2128; --ink:#e4e9ec; --muted:#97a4ae; --line:#2e3943;
+  --accent:#f08a45; --accent-soft:#3a2617; --concrete:#3b464f; --steel:#f08a45;
+  --pass:#6fd19c; --pass-bg:#173326; --fail:#ff8a7a; --fail-bg:#3d1c19; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --paper:#12171c; --sheet:#1a2128; --ink:#e4e9ec; --muted:#97a4ae; --line:#2e3943;
+  --accent:#f08a45; --accent-soft:#3a2617; --concrete:#3b464f; --steel:#f08a45;
+  --pass:#6fd19c; --pass-bg:#173326; --fail:#ff8a7a; --fail-bg:#3d1c19; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--paper);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.55}
+.wrap{max-width:1180px;margin:0 auto;padding-block:28px 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 24px;border-bottom:2px solid var(--ink);padding-bottom:14px;margin-bottom:24px}
+h1{font-family:var(--f-display);font-weight:700;font-size:2.6rem;line-height:1;margin:0;letter-spacing:.01em;text-wrap:balance}
+.sub{color:var(--muted);margin:6px 0 0;max-width:62ch}
+.codes{font-family:var(--f-mono);font-size:12px;color:var(--muted);text-align:right}
+.grid{display:grid;grid-template-columns:320px minmax(0,1fr);gap:24px;align-items:start}
+@media (max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--sheet);border:1px solid var(--line);border-radius:6px}
+.inputs{padding:18px;position:sticky;top:16px}
+@media (max-width:900px){.inputs{position:static}}
+.label{font-family:var(--f-display);font-weight:600;text-transform:uppercase;letter-spacing:.08em;font-size:.95rem;color:var(--muted);margin:0 0 10px}
+.field{display:grid;grid-template-columns:1fr 112px;align-items:center;gap:8px;padding:7px 0;border-bottom:1px dashed var(--line)}
+.field label{font-size:13.5px}
+.field small{display:block;color:var(--muted);font-size:11.5px}
+input,select{font:inherit;font-family:var(--f-mono);font-size:14px;width:100%;padding:6px 8px;border:1px solid var(--line);border-radius:4px;background:var(--paper);color:var(--ink)}
+input:focus,select:focus,button:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.presets{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0 4px}
+button{font:inherit;font-size:12.5px;padding:5px 10px;border-radius:4px;border:1px solid var(--line);background:var(--paper);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--accent);color:var(--accent)}
+.note{font-size:12px;color:var(--muted);margin-top:12px}
+.out{display:grid;gap:24px;min-width:0}
+.summary{padding:18px;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px}
+.kv .k{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.kv .v{font-family:var(--f-display);font-size:1.7rem;font-weight:600;line-height:1.1;font-variant-numeric:tabular-nums}
+.kv .v span{font-family:var(--f-body);font-size:.85rem;font-weight:400;color:var(--muted)}
+.callout{grid-column:1/-1;font-family:var(--f-mono);font-size:13.5px;background:var(--accent-soft);border-left:3px solid var(--accent);padding:10px 12px;border-radius:0 4px 4px 0}
+.drawings{padding:18px;display:grid;grid-template-columns:1fr 1.4fr;gap:18px}
+@media (max-width:640px){.drawings{grid-template-columns:1fr}}
+.drawings figure{margin:0;min-width:0}
+.drawings figcaption{font-family:var(--f-display);text-transform:uppercase;letter-spacing:.08em;font-size:.9rem;color:var(--muted);margin-bottom:6px}
+svg{width:100%;height:auto;display:block}
+.steps{padding:4px 18px 10px}
+.step{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:12px;padding:14px 0;border-bottom:1px solid var(--line);align-items:start}
+.step:last-child{border-bottom:0}
+.num{font-family:var(--f-display);font-size:1.5rem;font-weight:700;color:var(--accent);line-height:1}
+.step h3{margin:0 0 2px;font-size:15px}
+.step .ref{font-family:var(--f-mono);font-size:11.5px;color:var(--muted)}
+.calc{font-family:var(--f-mono);font-size:13px;margin-top:6px;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink)}
+.pill{font-family:var(--f-mono);font-size:11.5px;padding:3px 8px;border-radius:99px;white-space:nowrap}
+.ok{background:var(--pass-bg);color:var(--pass)} .bad{background:var(--fail-bg);color:var(--fail)} .info{background:var(--paper);color:var(--muted);border:1px solid var(--line)}
+.head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:16px 18px 0}
+.head h2{font-family:var(--f-display);font-size:1.5rem;margin:0;font-weight:600}
+.tablewrap{overflow-x:auto;padding:8px 18px 18px}
+table{border-collapse:collapse;width:100%;font-size:13.5px;min-width:520px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line)}
+th{font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600}
+td.n{text-align:right;font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+section.learn{margin-top:40px}
+section.learn>h2{font-family:var(--f-display);font-size:2rem;margin:0 0 4px;font-weight:700}
+section.learn>p{color:var(--muted);margin:0 0 16px;max-width:70ch}
+details{background:var(--sheet);border:1px solid var(--line);border-radius:6px;margin-bottom:10px}
+summary{cursor:pointer;padding:13px 16px;font-weight:600;list-style:none;display:flex;gap:12px;align-items:baseline}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"+";font-family:var(--f-mono);color:var(--accent);width:12px}
+details[open] summary::before{content:"–"}
+.body{padding:0 16px 16px 40px;max-width:78ch}
+.body p,.body li{margin:0 0 8px}
+.body code,.eq{font-family:var(--f-mono);font-size:13px;background:var(--paper);padding:1px 5px;border-radius:3px}
+.eq{display:block;padding:8px 10px;margin:6px 0 10px;overflow-x:auto}
+.cols2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:0 18px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div class="wrap">
+<header>
+  <div>
+    <h1>Plant Footing Designer</h1>
+    <p class="sub">Limit-state design of an isolated square footing under an axial column load, as used under pipe-rack columns and equipment pedestals. Change any input and every check, the drawing and the quantities update.</p>
+  </div>
+  <div class="codes">IS 456:2000 · SP 16 · IS 2502 (BBS)<br>Design aid for learning, not for construction</div>
+</header>
+
+<div class="grid">
+  <aside class="panel inputs" aria-label="Design inputs">
+    <p class="label">Design data</p>
+    <div class="field"><label for="P">Column load P<small>service, unfactored (kN)</small></label><input id="P" type="number" value="900" min="50" step="10"></div>
+    <div class="field"><label for="c">Column size<small>square, side (mm)</small></label><input id="c" type="number" value="400" min="200" step="25"></div>
+    <div class="field"><label for="sbc">Safe bearing capacity<small>from soil report (kN/m²)</small></label><input id="sbc" type="number" value="200" min="50" step="10"></div>
+    <div class="field"><label for="Df">Depth of foundation<small>below NGL (m)</small></label><input id="Df" type="number" value="1.5" min="0.6" step="0.1"></div>
+    <div class="field"><label for="fck">Concrete grade</label><select id="fck"><option value="20">M20</option><option value="25" selected>M25</option><option value="30">M30</option><option value="35">M35</option><option value="40">M40</option></select></div>
+    <div class="field"><label for="fy">Steel grade</label><select id="fy"><option value="415">Fe415</option><option value="500" selected>Fe500</option></select></div>
+    <div class="field"><label for="phi">Bar diameter<small>(mm)</small></label><select id="phi"><option>10</option><option selected>12</option><option>16</option><option>20</option></select></div>
+    <div class="field"><label for="cover">Clear cover<small>min. 50 mm for footings</small></label><input id="cover" type="number" value="50" min="50" step="5"></div>
+    <div class="field"><label for="mode">If one-way shear fails<small>how to fix it</small></label><select id="mode"><option value="depth" selected>Deepen footing</option><option value="steel">Add steel first</option></select></div>
+    <p class="label" style="margin-top:16px">Load presets</p>
+    <div class="presets">
+      <button type="button" data-p="900,400,200,1.5,25">Pipe-rack column</button>
+      <button type="button" data-p="450,350,150,1.2,25">Pump pedestal</button>
+      <button type="button" data-p="1800,500,250,2.0,30">Heavy rack bent</button>
+    </div>
+    <p class="note">Presets are example loads to explore with, not data from any Reliance project.</p>
+  </aside>
+
+  <main class="out">
+    <div class="panel summary" id="summary"></div>
+    <div class="panel drawings">
+      <figure><figcaption>Plan</figcaption><div id="plan"></div></figure>
+      <figure><figcaption>Section A–A</figcaption><div id="section"></div></figure>
+    </div>
+    <div class="panel">
+      <div class="head"><h2>Calculation sheet</h2><span class="pill info" id="gov"></span></div>
+      <div class="steps" id="steps"></div>
+    </div>
+    <div class="panel">
+      <div class="head"><h2>Bar bending schedule &amp; quantities</h2><span class="pill info">per footing</span></div>
+      <div class="tablewrap"><table id="bbs"></table></div>
+      <div class="tablewrap" style="padding-top:0"><table id="boq"></table></div>
+    </div>
+  </main>
+</div>
+
+<section class="learn">
+  <h2>Theory behind each step</h2>
+  <p>Read these in order alongside the calculation sheet. Each one matches a step number above.</p>
+  <div class="cols2">
+  <div>
+  <details open><summary>1 · Why sizing uses service loads</summary><div class="body">
+    <p>Safe bearing capacity (SBC) from a soil report already contains a factor of safety (usually 2.5 to 3 on ultimate bearing). So the plan area is found with unfactored loads. Applying 1.5 here would double-count safety and waste concrete.</p>
+    <span class="eq">A = (P + self-weight) / SBC ≈ 1.10 P / SBC</span>
+    <p>The 10% is a first guess for footing and backfill weight. Step 9 checks it with the real thickness.</p></div></details>
+  <details><summary>2 · Net factored upward pressure</summary><div class="body">
+    <p>For structural design we switch to limit state, so load is factored (1.5 for DL+LL per IS 456 Table 18). The footing's own weight is not included: it sits directly on soil and causes no bending in the slab.</p>
+    <span class="eq">qu = 1.5 P / B²</span></div></details>
+  <details><summary>3 · Bending moment at the column face</summary><div class="body">
+    <p>The footing behaves as an inverted cantilever. Soil pushes up; the column holds it down. IS 456 cl. 34.2.3.2 places the critical section for moment at the face of the column.</p>
+    <span class="eq">Mu = qu × B × a² / 2,  a = (B − c) / 2</span>
+    <p>The depth for balanced section comes from <code>Mu,lim = k·fck·b·d²</code>, with k = 0.138 for Fe415 and 0.133 for Fe500 (IS 456 Annex G). In footings, shear almost always needs more depth than bending does.</p></div></details>
+  <details><summary>4 · Two-way (punching) shear</summary><div class="body">
+    <p>The column can punch through the slab like a pin through paper, failing on a truncated pyramid. IS 456 cl. 31.6.1 checks this on a perimeter at d/2 from the column face.</p>
+    <span class="eq">τv = qu(B² − (c+d)²) / [4(c+d)·d]  ≤  ks · 0.25√fck</span>
+    <p>ks = 0.5 + βc ≤ 1. For a square column βc = 1, so ks = 1. Shear reinforcement is not used in footings, so depth is increased until this passes.</p></div></details>
+  <details><summary>5 · Area of steel</summary><div class="body">
+    <p>From IS 456 Annex G-1.1(b), solved for Ast:</p>
+    <span class="eq">Ast = 0.5 fck/fy · [1 − √(1 − 4.6Mu/(fck·b·d²))] · b·d</span>
+    <p>Minimum steel is 0.12% of the gross section for HYSD bars (cl. 26.5.2.1), and spacing may not exceed 3d or 300 mm (cl. 26.3.3). In a square footing the same mesh is placed both ways.</p></div></details>
+  </div>
+  <div>
+  <details><summary>6 · One-way (beam) shear</summary><div class="body">
+    <p>The footing can also crack straight across like a wide beam. IS 456 cl. 34.2.4.1(a) checks this at a distance d from the column face.</p>
+    <span class="eq">τv = qu · B · (a − d) / (B · d)  ≤  τc (Table 19)</span>
+    <p>τc depends on percentage steel pt. Footings carry light steel (pt around 0.15 to 0.3%), so τc is low and this check often governs. You can fix it two ways: deepen the slab, or add steel to raise pt. Switch the "If one-way shear fails" input to see both.</p></div></details>
+  <details><summary>7 · Development length</summary><div class="body">
+    <p>A bar needs enough embedment beyond the critical section to transfer its full stress into concrete by bond (cl. 26.2.1).</p>
+    <span class="eq">Ld = φ · 0.87 fy / (4 τbd)</span>
+    <p>τbd is from cl. 26.2.1.1, raised by 60% for deformed bars. The available length is a − cover. If it falls short, use smaller bars or end bends.</p></div></details>
+  <details><summary>8 · Overall depth and soil pressure re-check</summary><div class="body">
+    <p>D = d + 1.5φ + cover, since two mesh layers sit at the bottom and d is taken to the upper layer. Then the real self-weight replaces the 10% guess, and gross pressure is re-checked against SBC.</p></div></details>
+  <details><summary>What a real Reliance plant foundation adds</summary><div class="body">
+    <ul>
+      <li><strong>Moments and eccentricity.</strong> Pipe-rack columns carry wind (IS 875 Part 3), seismic (IS 1893) and pipe anchor/friction forces. Pressure then varies: <code>q = P/A ± M/Z</code>, with no tension allowed under the base.</li>
+      <li><strong>Pedestal and anchor bolts.</strong> Steel columns sit on an RCC pedestal with anchor bolts and non-shrink grout. Pedestal height brings the base plate above finished grade.</li>
+      <li><strong>Machine foundations.</strong> Pumps and compressors need dynamic analysis per IS 2974 so the operating frequency stays away from the foundation's natural frequency.</li>
+      <li><strong>Durability.</strong> Coastal sites like Jamnagar have chlorides and sulphates, so exposure class, minimum grade, max w/c ratio and cover come from IS 456 Table 3, 5 and 16.</li>
+    </ul></div></details>
+  </div>
+  </div>
+
+  <h2 style="margin-top:32px">Interview questions this project prepares you for</h2>
+  <p>Answer each one aloud before opening it.</p>
+  <div class="cols2">
+  <div>
+  <details><summary>Why is punching shear checked at d/2 but one-way shear at d?</summary><div class="body"><p>Punching shear fails along an inclined surface that spreads at roughly 45° from the column, so the average perimeter of that failure surface sits about d/2 from the face. One-way shear is treated like a beam, and in beams the first diagonal crack starting at the support face crosses mid-depth around d away, which is why the code places it there.</p></div></details>
+  <details><summary>Why don't footings get stirrups for shear?</summary><div class="body"><p>Slabs of footing proportions are hard to fit with stirrups, and it is cheaper and more reliable to add depth. Extra depth also helps stiffness, development length and uniform pressure.</p></div></details>
+  <details><summary>What is the PCC bed under a footing for?</summary><div class="body"><p>A lean concrete layer (1:4:8, about 75–100 mm) gives a clean, level working surface, stops the reinforcement and fresh concrete from mixing with soil, and protects bottom cover.</p></div></details>
+  <details><summary>How would you check concrete quality on site?</summary><div class="body"><p>Slump test for workability at the pour, cube samples cast and tested at 7 and 28 days (IS 516). IS 456 cl. 15.2.2 sets sampling frequency: 1 sample for 1–5 m³, 2 for 6–15 m³, 3 for 16–30 m³, 4 for 31–50 m³, and one more for every additional 50 m³. Acceptance criteria are in cl. 16.</p></div></details>
+  </div>
+  <div>
+  <details><summary>What changes if the column carries a moment?</summary><div class="body"><p>Soil pressure becomes trapezoidal: q = P/A ± M/Z. Keep eccentricity within B/6 so no tension develops. Often the footing is made rectangular, longer in the direction of the moment, or offset under the column.</p></div></details>
+  <details><summary>Why is min. cover 50 mm in footings vs 20–30 mm in slabs?</summary><div class="body"><p>Footings are cast against earth and stay in contact with moisture and soil chemicals. IS 456 cl. 26.4.2.2 sets 50 mm minimum for footings; aggressive soils may need more.</p></div></details>
+  <details><summary>What is a bar bending schedule and who uses it?</summary><div class="body"><p>A table of every bar: mark, diameter, shape, cut length, number and weight. Fabricators cut and bend from it, the site engineer checks steel against it before pouring, and billing uses its weight. Unit weight of a bar is φ²/162 kg per metre.</p></div></details>
+  <details><summary>How do you size a footing if SBC is unknown?</summary><div class="body"><p>You don't guess it. You ask for a geotechnical investigation: boreholes, SPT N-values, lab tests, and a report giving SBC and recommended founding depth. At plant scale, piles are often chosen when the top layers are weak or filled.</p></div></details>
+  </div>
+  </div>
+</section>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const TC={ // IS 456 Table 19 τc (N/mm²)
+  pt:[0.15,0.25,0.5,0.75,1.0,1.25,1.5,1.75,2.0,2.25,2.5,2.75,3.0],
+  20:[.28,.36,.48,.56,.62,.67,.72,.75,.79,.81,.82,.82,.82],
+  25:[.29,.36,.49,.57,.64,.70,.74,.78,.82,.85,.88,.90,.92],
+  30:[.29,.37,.50,.59,.66,.71,.76,.80,.84,.88,.91,.94,.96],
+  35:[.29,.37,.50,.59,.67,.73,.78,.82,.86,.90,.93,.96,.99],
+  40:[.30,.38,.51,.60,.68,.74,.79,.84,.88,.92,.95,.98,1.01]};
+const TBD={20:1.2,25:1.4,30:1.5,35:1.7,40:1.9};
+function tauC(fck,pt){const P=TC.pt,v=TC[fck];if(pt<=P[0])return v[0];if(pt>=P[P.length-1])return v[v.length-1];
+  for(let i=1;i<P.length;i++)if(pt<=P[i])return v[i-1]+(v[i]-v[i-1])*(pt-P[i-1])/(P[i]-P[i-1]);}
+function ptFor(fck,tv){const P=TC.pt,v=TC[fck];if(tv<=v[0])return P[0];for(let i=1;i<P.length;i++)if(tv<=v[i])return P[i-1]+(P[i]-P[i-1])*(tv-v[i-1])/(v[i]-v[i-1]);return null;}
+const f=(x,n=2)=>Number(x).toLocaleString('en-IN',{minimumFractionDigits:n,maximumFractionDigits:n});
+
+function bars(Ast,B,cover,phi,d){const ab=Math.PI*phi*phi/4,L=B-2*cover-phi;let n=Math.max(2,Math.ceil(Ast/ab));
+  const smax=Math.min(3*d,300);if(L/(n-1)>smax)n=Math.ceil(L/smax)+1;const s=Math.floor(L/(n-1)/5)*5;return{n,s,prov:n*ab,smax};}
+
+function design(I){
+  const {P,c,sbc,Df,fck,fy,phi,cover,mode}=I;
+  const Breq=Math.sqrt(1.1*P/sbc), B=Math.ceil(Breq/0.05-1e-9)*0.05, Bm=B*1000;
+  const qu=1.5*P/(B*B), q=qu/1000; // N/mm²
+  const a=(Bm-c)/2, Mu=q*Bm*a*a/2, k=fy==415?0.138:0.133;
+  const dM=Math.sqrt(Mu/(k*fck*Bm)), tc2=0.25*Math.sqrt(fck);
+  let d0=Math.max(150,Math.ceil(dM/10)*10), R=null, dPunch=null, dOne=null;
+  for(let d=d0;d<=3000;d+=10){
+    const b0=4*(c+d), V2=q*(Bm*Bm-(c+d)**2), tv2=V2/(b0*d);
+    const D=Math.ceil((d+cover+1.5*phi)/10)*10;
+    const r=1-4.6*Mu/(fck*Bm*d*d); if(r<=0)continue;
+    const AstM=0.5*fck/fy*(1-Math.sqrt(r))*Bm*d, AstMin=0.0012*Bm*D;
+    let Ast=Math.max(AstM,AstMin), bb=bars(Ast,Bm,cover,phi,d);
+    const x=a-d, V1=x>0?q*Bm*x:0, tv1=V1/(Bm*d);
+    let pt=100*bb.prov/(Bm*d), tc1=tauC(fck,pt), steelBump=false, AstShear=0;
+    if(tv1>tc1&&mode==='steel'){const pr=ptFor(fck,tv1);if(pr!==null&&pr<=1.0){AstShear=pr*Bm*d/100;if(AstShear>Ast){Ast=AstShear;bb=bars(Ast,Bm,cover,phi,d);pt=100*bb.prov/(Bm*d);tc1=tauC(fck,pt);steelBump=true;}}}
+    const ok2=tv2<=tc2, ok1=tv1<=tc1+1e-9;
+    if(ok2&&dPunch===null)dPunch=d; if(ok1&&dOne===null)dOne=d;
+    if(ok1&&ok2){R={d,D,b0,V2,tv2,AstM,AstMin,Ast,AstShear,steelBump,bb,x,V1,tv1,pt,tc1};break;}
+  }
+  if(!R)return null;
+  const tbd=TBD[fck]*1.6, Ld=phi*0.87*fy/(4*tbd), Lav=a-cover;
+  const W=25*B*B*R.D/1000, qg=(P+W)/(B*B);
+  let gov='Bending'; const dmx=Math.max(d0,dPunch||0,dOne||0);
+  if(R.d>d0) gov=(dPunch>=dOne)?'Punching shear':'One-way shear';
+  if(R.steelBump) gov+=' · steel raised for one-way shear';
+  return {...I,Breq,B,Bm,qu,q,a,Mu,k,dM,tc2,tbd,Ld,Lav,W,qg,gov,...R};
+}
+
+function pill(ok,yes='OK',no='FAILS'){return `<span class="pill ${ok?'ok':'bad'}">${ok?yes:no}</span>`}
+function render(){
+  const I={P:+$('P').value,c:+$('c').value,sbc:+$('sbc').value,Df:+$('Df').value,fck:+$('fck').value,fy:+$('fy').value,phi:+$('phi').value,cover:Math.max(50,+$('cover').value),mode:$('mode').value};
+  if(!(I.P>0&&I.c>0&&I.sbc>0&&I.Df>0)){$('summary').innerHTML='<div class="callout">Enter positive values for load, column size, SBC and depth.</div>';return;}
+  const r=design(I);
+  if(!r){$('summary').innerHTML='<div class="callout">No depth up to 3 m satisfies the checks. Increase concrete grade or column size.</div>';return;}
+  const ldOK=r.Ld<=r.Lav, qOK=r.qg<=r.sbc;
+  $('summary').innerHTML=`
+   <div class="kv"><div class="k">Footing size</div><div class="v">${f(r.B)} × ${f(r.B)} <span>m</span></div></div>
+   <div class="kv"><div class="k">Overall depth D</div><div class="v">${r.D} <span>mm</span></div></div>
+   <div class="kv"><div class="k">Effective depth d</div><div class="v">${r.d} <span>mm</span></div></div>
+   <div class="kv"><div class="k">Concrete</div><div class="v">${f(r.B*r.B*r.D/1000)} <span>m³</span></div></div>
+   <div class="callout">Provide ${r.bb.n} nos. ${r.phi} mm Fe${r.fy} bars @ ${r.bb.s} mm c/c both ways, bottom, ${r.cover} mm clear cover, M${r.fck} concrete.</div>`;
+  $('gov').textContent='Depth governed by: '+r.gov;
+  const S=[
+   ['Plan area from SBC','cl. 34.1',`A = 1.1 × ${r.P} / ${r.sbc} = ${f(1.1*r.P/r.sbc)} m²\nB = √A = ${f(r.Breq,3)} m → adopt ${f(r.B)} m`, '<span class="pill info">sized</span>'],
+   ['Net factored upward pressure','Table 18',`qu = 1.5 × ${r.P} / ${f(r.B)}² = ${f(r.qu,1)} kN/m² = ${f(r.q,4)} N/mm²`,'<span class="pill info">γf = 1.5</span>'],
+   ['Moment at column face','cl. 34.2.3.2',`a = (${r.Bm} − ${r.c}) / 2 = ${f(r.a,0)} mm\nMu = ${f(r.q,4)} × ${r.Bm} × ${f(r.a,0)}² / 2 = ${f(r.Mu/1e6,1)} kN·m\nd(bending) = √(Mu / ${r.k}·fck·B) = ${f(r.dM,0)} mm`,'<span class="pill info">min. d</span>'],
+   ['Two-way punching shear','cl. 31.6.1',`Perimeter at d/2: b₀ = 4(${r.c} + ${r.d}) = ${f(r.b0,0)} mm\nVu = qu[B² − (c+d)²] = ${f(r.V2/1000,1)} kN\nτv = ${f(r.tv2,3)}   τc = 0.25√${r.fck} = ${f(r.tc2,3)} N/mm²`,pill(r.tv2<=r.tc2)],
+   ['Area of steel','Annex G, cl. 26.5.2.1',`Ast (moment) = ${f(r.AstM,0)} mm²   Ast,min = 0.12% × B × D = ${f(r.AstMin,0)} mm²${r.steelBump?`\nAst (for one-way shear) = ${f(r.AstShear,0)} mm²`:''}\nRequired ${f(r.Ast,0)} mm² → ${r.bb.n} × ${r.phi}φ = ${f(r.bb.prov,0)} mm² @ ${r.bb.s} c/c (max ${f(r.bb.smax,0)})`,pill(r.bb.s<=r.bb.smax,'spacing OK')],
+   ['One-way beam shear','cl. 34.2.4.1(a), Table 19',r.x>0?`Section at d from face: a − d = ${f(r.x,0)} mm\nVu = ${f(r.V1/1000,1)} kN   τv = ${f(r.tv1,3)} N/mm²\npt = ${f(r.pt,3)} %  → τc = ${f(r.tc1,3)} N/mm²`:'Critical section falls outside the footing; check not needed.',pill(r.tv1<=r.tc1+1e-9)],
+   ['Development length','cl. 26.2.1',`τbd = ${TBD[r.fck]} × 1.6 = ${f(r.tbd,2)} N/mm²\nLd = ${r.phi} × 0.87 × ${r.fy} / (4 × ${f(r.tbd,2)}) = ${f(r.Ld,0)} mm\nAvailable = a − cover = ${f(r.Lav,0)} mm`,pill(ldOK,'OK','use bends')],
+   ['Overall depth & gross pressure','cl. 26.4.2.2',`D = d + 1.5φ + cover = ${r.d} + ${1.5*r.phi} + ${r.cover} → ${r.D} mm\nSelf-weight = 25 × ${f(r.B)}² × ${f(r.D/1000,3)} = ${f(r.W,1)} kN\nq = (${r.P} + ${f(r.W,1)}) / ${f(r.B*r.B)} = ${f(r.qg,1)} kN/m² vs SBC ${r.sbc}`,pill(qOK,'OK','resize')]
+  ];
+  $('steps').innerHTML=S.map((s,i)=>`<div class="step"><div class="num">${i+1}</div><div style="min-width:0"><h3>${s[0]}</h3><div class="ref">IS 456 ${s[1]}</div><div class="calc">${s[2]}</div></div>${s[3]}</div>`).join('');
+
+  // BBS & BOQ
+  const L=(r.Bm-2*r.cover)/1000, uw=r.phi*r.phi/162, nTot=2*r.bb.n, totL=nTot*L, wt=totL*uw;
+  $('bbs').innerHTML=`<thead><tr><th>Mark</th><th>Description</th><th>Dia (mm)</th><th>Nos.</th><th>Cut length (m)</th><th>Total (m)</th><th>Weight (kg)</th></tr></thead><tbody>
+   <tr><td>F1</td><td>Bottom bars, X-direction (straight)</td><td class="n">${r.phi}</td><td class="n">${r.bb.n}</td><td class="n">${f(L)}</td><td class="n">${f(r.bb.n*L)}</td><td class="n">${f(r.bb.n*L*uw,1)}</td></tr>
+   <tr><td>F2</td><td>Bottom bars, Y-direction (straight)</td><td class="n">${r.phi}</td><td class="n">${r.bb.n}</td><td class="n">${f(L)}</td><td class="n">${f(r.bb.n*L)}</td><td class="n">${f(r.bb.n*L*uw,1)}</td></tr>
+   <tr><th colspan="5">Total, plus 3% wastage → ${f(wt*1.03,1)} kg</th><td class="n">${f(totL)}</td><td class="n">${f(wt,1)}</td></tr></tbody>`;
+  const ex=(r.B+0.6)**2*r.Df, pcc=(r.B+0.2)**2*0.075, rcc=r.B*r.B*r.D/1000, fw=4*r.B*r.D/1000, bf=ex-pcc-rcc-(r.c/1000)**2*Math.max(0,r.Df-0.075-r.D/1000);
+  $('boq').innerHTML=`<thead><tr><th>#</th><th>Item</th><th>Basis</th><th>Qty</th><th>Unit</th></tr></thead><tbody>
+   <tr><td>1</td><td>Excavation</td><td>(B + 2×0.3 working space)² × Df</td><td class="n">${f(ex)}</td><td>m³</td></tr>
+   <tr><td>2</td><td>PCC 1:4:8 levelling, 75 mm</td><td>(B + 2×0.1)² × 0.075</td><td class="n">${f(pcc,3)}</td><td>m³</td></tr>
+   <tr><td>3</td><td>RCC M${r.fck} in footing</td><td>B² × D</td><td class="n">${f(rcc,3)}</td><td>m³</td></tr>
+   <tr><td>4</td><td>Formwork to footing sides</td><td>4 × B × D</td><td class="n">${f(fw)}</td><td>m²</td></tr>
+   <tr><td>5</td><td>Reinforcement Fe${r.fy}</td><td>BBS total + 3% wastage</td><td class="n">${f(wt*1.03/1000,3)}</td><td>MT</td></tr>
+   <tr><td>6</td><td>Backfilling</td><td>Excavation − PCC − footing − column stub</td><td class="n">${f(bf)}</td><td>m³</td></tr></tbody>`;
+  draw(r);
+}
+
+function draw(r){
+  const W=300,m=20,s=(W-2*m)/r.Bm, b=r.Bm*s, cs=r.c*s, o=m;
+  let lines='';const L=r.Bm-2*r.cover,st=L/(r.bb.n-1),show=Math.min(r.bb.n,24),step=(r.bb.n-1)/(show-1);
+  for(let i=0;i<show;i++){const p=o+(r.cover+Math.round(i*step)*st)*s;lines+=`<line x1="${p}" y1="${o+r.cover*s}" x2="${p}" y2="${o+b-r.cover*s}"/><line x1="${o+r.cover*s}" y1="${p}" x2="${o+b-r.cover*s}" y2="${p}"/>`;}
+  $('plan').innerHTML=`<svg viewBox="0 0 ${W} ${W+22}" role="img" aria-label="Plan of footing ${f(r.B)} m square with mesh">
+   <rect x="${o}" y="${o}" width="${b}" height="${b}" fill="var(--concrete)" stroke="var(--ink)" stroke-width="1.5"/>
+   <g stroke="var(--steel)" stroke-width="0.8" opacity=".85">${lines}</g>
+   <rect x="${o+(b-cs)/2}" y="${o+(b-cs)/2}" width="${cs}" height="${cs}" fill="var(--ink)"/>
+   <line x1="${o-8}" y1="${o+b/2}" x2="${o+b+8}" y2="${o+b/2}" stroke="var(--muted)" stroke-dasharray="6 3 2 3"/>
+   <text x="${o-6}" y="${o+b/2-4}" font-size="11" fill="var(--muted)" font-family="IBM Plex Mono,monospace">A</text>
+   <text x="${o+b+1}" y="${o+b/2-4}" font-size="11" fill="var(--muted)" font-family="IBM Plex Mono,monospace">A</text>
+   <text x="${W/2}" y="${W+14}" text-anchor="middle" font-size="12" fill="var(--ink)" font-family="IBM Plex Mono,monospace">${r.Bm} × ${r.Bm} · ${r.bb.n}–${r.phi}φ @ ${r.bb.s} B/W</text></svg>`;
+  // section (depth exaggerated to stay legible, true numbers labelled)
+  const SW=420,sx=30,sb=SW-60,ss=sb/r.Bm,Dh=Math.max(34,Math.min(90,r.D*ss*1.6)),gy=40,top=150,colw=Math.max(18,r.c*ss),pccH=10;
+  let dots='';const dn=Math.min(r.bb.n,30),dstep=(r.bb.n-1)/(dn-1);
+  for(let i=0;i<dn;i++){const x=sx+(r.cover+Math.round(i*dstep)*st)*ss;dots+=`<circle cx="${x}" cy="${top+Dh-8}" r="2.4"/>`;}
+  $('section').innerHTML=`<svg viewBox="0 0 ${SW} ${top+Dh+pccH+44}" role="img" aria-label="Section through footing, depth ${r.D} mm">
+   <line x1="0" y1="${gy}" x2="${SW}" y2="${gy}" stroke="var(--muted)" stroke-dasharray="3 3"/>
+   <text x="4" y="${gy-6}" font-size="11" fill="var(--muted)" font-family="IBM Plex Mono,monospace">NGL</text>
+   <rect x="${sx-6}" y="${top+Dh}" width="${sb+12}" height="${pccH}" fill="var(--line)" stroke="var(--muted)"/>
+   <rect x="${sx}" y="${top}" width="${sb}" height="${Dh}" fill="var(--concrete)" stroke="var(--ink)" stroke-width="1.5"/>
+   <rect x="${sx+(sb-colw)/2}" y="${gy-24}" width="${colw}" height="${top-gy+24}" fill="var(--concrete)" stroke="var(--ink)" stroke-width="1.5"/>
+   <line x1="${sx+r.cover*ss}" y1="${top+Dh-4}" x2="${sx+sb-r.cover*ss}" y2="${top+Dh-4}" stroke="var(--steel)" stroke-width="2"/>
+   <g fill="var(--steel)">${dots}</g>
+   <line x1="${sx+sb+14}" y1="${top}" x2="${sx+sb+14}" y2="${top+Dh}" stroke="var(--ink)"/>
+   <text x="${sx+sb+18}" y="${top+Dh/2+4}" font-size="11" fill="var(--ink)" font-family="IBM Plex Mono,monospace">${r.D}</text>
+   <line x1="${sx}" y1="${top+Dh+pccH+16}" x2="${sx+sb}" y2="${top+Dh+pccH+16}" stroke="var(--ink)"/>
+   <text x="${sx+sb/2}" y="${top+Dh+pccH+32}" text-anchor="middle" font-size="11.5" fill="var(--ink)" font-family="IBM Plex Mono,monospace">${r.Bm} mm · PCC 75 below · Df ${f(r.Df,1)} m</text>
+   <line x1="${sx-12}" y1="${gy}" x2="${sx-12}" y2="${top+Dh+pccH}" stroke="var(--muted)"/>
+   <text x="${sx-16}" y="${(gy+top+Dh)/2}" font-size="10.5" fill="var(--muted)" font-family="IBM Plex Mono,monospace" transform="rotate(-90 ${sx-16} ${(gy+top+Dh)/2})" text-anchor="middle">Df</text>
+   <text x="${sx+sb/2+colw/2+6}" y="${gy+10}" font-size="11" fill="var(--ink)" font-family="IBM Plex Mono,monospace">${r.c}×${r.c} col.</text></svg>`;
+}
+
+document.querySelectorAll('input,select').forEach(e=>e.addEventListener('input',render));
+document.querySelectorAll('[data-p]').forEach(b=>b.addEventListener('click',()=>{const [P,c,s,D,g]=b.dataset.p.split(',');$('P').value=P;$('c').value=c;$('sbc').value=s;$('Df').value=D;$('fck').value=g;render();}));
+render();
+</script>
+
+</body></html>
